@@ -1,0 +1,8 @@
+.env
+.venv/
+data/
+__pycache__/
+data_robot.log
+sauvegardes/
+10
+.DS_Store

@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Deriv · Tableau de bord</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --surface-1: #171a21;
+  --surface-2: #1e222b;
+  --border: #2a2f3a;
+  --text-primary: #eef0f3;
+  --text-secondary: #9aa1ad;
+  --text-muted: #6b7280;
+  --series-1: #338ced;
+  --good: #0aac23;
+  --good-text: #3fd25a;
+  --bad: #eb6263;
+  --warn: #d28e05;
+  --warn-text: #f2b84b;
+  --radius: 12px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font-size: 14px; }
+.num { font-variant-numeric: tabular-nums; }
+header {
+  display: flex; align-items: center; gap: 16px; padding: 14px 24px;
+  border-bottom: 1px solid var(--border); background: var(--surface-1);
+  position: sticky; top: 0; z-index: 5;
+}
+header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+.badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); }
+.badge.demo { background: rgba(51,140,237,.14); color: #8cc0f7; border-color: rgba(51,140,237,.4); }
+.badge.real { background: rgba(235,98,99,.16); color: #ff9b9b; border-color: rgba(235,98,99,.5); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--bad); }
+.dot.on { background: var(--good); box-shadow: 0 0 8px var(--good); }
+.spacer { flex: 1; }
+.meta { color: var(--text-secondary); font-size: 12px; }
+main { padding: 20px 24px 40px; display: grid; gap: 16px; max-width: 1500px; margin: 0 auto; }
+.banner { padding: 12px 16px; border-radius: var(--radius); border: 1px solid; font-size: 13px; line-height: 1.5; }
+.banner.warn { background: rgba(210,142,5,.10); border-color: rgba(210,142,5,.45); color: var(--warn-text); }
+.banner.bad { background: rgba(235,98,99,.10); border-color: rgba(235,98,99,.5); color: #ffb0b0; }
+.banner.info { background: var(--surface-1); border-color: var(--border); color: var(--text-secondary); }
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; min-width: 0; }
+.kpi .label { color: var(--text-secondary); font-size: 12px; margin-bottom: 8px; }
+.kpi .value { font-size: 24px; font-weight: 650; }
+.kpi .sub { color: var(--text-muted); font-size: 12px; margin-top: 6px; }
+.pos { color: var(--good-text); } .neg { color: var(--bad); }
+.grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.grid2b { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+h2 { font-size: 13px; font-weight: 600; margin: 0 0 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .6px; display: flex; align-items: center; gap: 8px; }
+h2 .right { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.chart { position: relative; height: 240px; }
+.chart canvas { width: 100%; height: 100%; display: block; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; display: none; z-index: 2; }
+.controls { display: flex; flex-direction: column; gap: 12px; }
+.btnrow { display: flex; gap: 10px; }
+button { font: inherit; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); padding: 10px 14px; cursor: pointer; font-weight: 600; }
+button:hover:not(:disabled) { border-color: #3c4352; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+button.start { background: #0d7a20; border-color: #0d7a20; flex: 1; font-size: 15px; padding: 14px; }
+button.stop { background: #b83a3b; border-color: #b83a3b; flex: 1; font-size: 15px; padding: 14px; }
+button.small { padding: 6px 10px; font-size: 12px; font-weight: 500; }
+.status-line { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.gauge { margin-top: 2px; }
+.gauge .row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 5px; }
+.bar { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.bar > div { height: 100%; border-radius: 4px; background: var(--series-1); transition: width .3s; }
+.bar > div.hot { background: var(--bad); }
+form.settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+form.settings label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+input, select { font: inherit; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+form.settings .full { grid-column: 1 / -1; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; padding: 8px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface-1); }
+td { padding: 9px 10px; border-bottom: 1px solid #222631; white-space: nowrap; }
+td.r, th.r { text-align: right; }
+.scroll { max-height: 420px; overflow: auto; }
+.pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+.pill.up { background: rgba(10,172,35,.15); color: var(--good-text); }
+.pill.down { background: rgba(235,98,99,.15); color: #ff9b9b; }
+.pill.won { background: rgba(10,172,35,.15); color: var(--good-text); }
+.pill.lost { background: rgba(235,98,99,.15); color: #ff9b9b; }
+.empty { color: var(--text-muted); padding: 24px; text-align: center; }
+.events { font-size: 12px; max-height: 300px; overflow: auto; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.events div { padding: 4px 0; border-bottom: 1px solid #1f232c; color: var(--text-secondary); }
+.events .good { color: var(--good-text); } .events .bad, .events .error { color: #ff9b9b; } .events .warn { color: var(--warn-text); }
+.progress { height: 4px; background: var(--surface-2); border-radius: 2px; width: 90px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+.progress div { height: 100%; background: var(--series-1); }
+.tabs { display: flex; gap: 6px; }
+.tabs button { padding: 5px 10px; font-size: 12px; font-weight: 500; }
+.tabs button.active { background: var(--series-1); border-color: var(--series-1); }
+dialog { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: var(--radius); max-width: 480px; padding: 22px; }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+.stats-list { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; font-size: 13px; }
+.stats-list span:nth-child(odd) { color: var(--text-secondary); }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, 1fr); } .grid2, .grid2b { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Robot Deriv</h1>
+  <span id="modeBadge" class="badge demo">DÉMO</span>
+  <span class="tabs" id="modeSwitch"><button data-m="demo">Démo</button><button data-m="reel">Réel</button></span>
+  <span class="meta"><span id="connDot" class="dot"></span><span id="connText">Connexion…</span></span>
+  <span class="meta" id="accountText"></span>
+  <span class="spacer"></span>
+  <span class="meta num" id="latencyText"></span>
+  <span class="meta num" id="clock"></span>
+</header>
+
+<main>
+  <div id="banners"></div>
+
+  <section class="kpis">
+    <div class="card kpi"><div class="label">Solde</div><div class="value num" id="kBalance">–</div><div class="sub" id="kBalanceSub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Gain / perte du jour</div><div class="value num" id="kPnl">–</div><div class="sub num" id="kPnlSub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Achats du jour</div><div class="value num" id="kTrades">–</div><div class="sub num" id="kTradesSub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Taux de réussite (jour)</div><div class="value num" id="kWin">–</div><div class="sub num" id="kWinSub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Total misé (jour)</div><div class="value num" id="kStaked">–</div><div class="sub num" id="kStakedSub">&nbsp;</div></div>
+    <div class="card kpi"><div class="label">Gain / perte depuis le début</div><div class="value num" id="kAll">–</div><div class="sub num" id="kAllSub">&nbsp;</div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2><span id="symbolTitle">Prix en direct</span><span class="right meta num" id="lastPrice"></span></h2>
+      <div class="chart" id="priceChart"><canvas></canvas><div class="tip"></div></div>
+    </div>
+    <div class="card controls">
+      <h2>Pilotage</h2>
+      <div class="status-line"><span id="runDot" class="dot"></span><span id="runText">Arrêté</span></div>
+      <div class="meta" id="runReason"></div>
+      <div class="btnrow">
+        <button class="start" id="btnStart">▶ Démarrer</button>
+        <button class="stop" id="btnStop">■ Arrêter</button>
+      </div>
+      <div class="gauge">
+        <div class="row"><span>Perte du jour / limite</span><span class="num" id="gLossText"></span></div>
+        <div class="bar"><div id="gLoss" style="width:0"></div></div>
+      </div>
+      <div class="gauge">
+        <div class="row"><span>Gain du jour / objectif</span><span class="num" id="gGainText"></span></div>
+        <div class="bar"><div id="gGain" style="width:0"></div></div>
+      </div>
+      <div class="gauge">
+        <div class="row"><span>Pertes d'affilée / maximum</span><span class="num" id="gStreakText"></span></div>
+        <div class="bar"><div id="gStreak" style="width:0"></div></div>
+      </div>
+      <div class="gauge">
+        <div class="row"><span>Achats du jour / maximum</span><span class="num" id="gCountText"></span></div>
+        <div class="bar"><div id="gCount" style="width:0"></div></div>
+      </div>
+      <div class="btnrow">
+        <button class="small" id="btnReset">Remettre à zéro les pertes d'affilée</button>
+        <button class="small" id="btnReal" style="display:none">Activer l'argent réel…</button>
+      </div>
+      <div class="meta" id="signalText"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Positions ouvertes <span class="right meta" id="openCount"></span></h2>
+    <div id="openWrap"></div>
+  </section>
+
+  <section class="card">
+    <h2>Tous les marchés analysés <span class="meta" id="mktCount" style="text-transform:none;letter-spacing:0;font-weight:500"></span>
+      <span class="right tabs" id="mktTabs">
+        <button data-k="all" class="active">Tous</button><button data-k="tick">Rapides (ticks)</button><button data-k="minute">Lents (minutes)</button>
+      </span>
+    </h2>
+    <div class="meta" style="margin-bottom:10px">Cliquez sur une ligne pour afficher son graphique en haut. « Meilleure stratégie » = résultat simulé en direct, sans achat.</div>
+    <div class="scroll" id="mktWrap" style="max-height:460px"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Courbe des gains (cumul)
+        <span class="right tabs" id="pnlTabs">
+          <button data-r="today" class="active">Aujourd'hui</button><button data-r="all">Tout</button>
+        </span>
+      </h2>
+      <div class="chart" id="pnlChart"><canvas></canvas><div class="tip"></div></div>
+    </div>
+    <div class="card">
+      <h2>Statistiques</h2>
+      <div class="stats-list num" id="statsList"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Laboratoire des stratégies <span class="meta" style="text-transform:none;letter-spacing:0;font-weight:500">sans achat, sans risque</span>
+      <span class="right tabs">
+        <button id="btnBacktest">Lancer le backtest (20 000 ticks)</button>
+        <button id="btnLabReset">Remettre la simulation à zéro</button>
+      </span>
+    </h2>
+    <div class="meta" id="labIntro" style="margin-bottom:12px;line-height:1.6"></div>
+    <div id="labWrap"></div>
+  </section>
+
+  <section class="card">
+    <h2>Historique des achats
+      <span class="right tabs">
+        <button id="tabLocal" class="active">Robot</button>
+        <button id="tabDeriv">Relevé Deriv</button>
+        <button id="btnCsv">Exporter CSV</button>
+      </span>
+    </h2>
+    <div class="scroll" id="historyWrap"></div>
+  </section>
+
+  <section class="grid2b">
+    <div class="card">
+      <h2>Réglages</h2>
+      <form class="settings" id="settingsForm">
+        <label>Type de contrat <select name="trade_type"><option value="multiplier">Multiplicateurs : acheter sur repli, revendre au rebond</option><option value="risefall">Hausse / Baisse à durée fixe</option></select></label>
+        <label>Marchés suivis <select name="markets_scope"><option value="synth">Indices synthétiques seulement</option><option value="all">Tous les marchés (forex, or, indices…)</option></select></label>
+        <label>Durée des contrats <select name="fast_only"><option value="0">Tous les marchés (certains durent 15 min)</option><option value="1">Marchés rapides seulement (quelques secondes)</option></select></label>
+        <label class="full">Marché <select name="symbol"></select></label>
+        <label class="mult">Revendre dès que le gain atteint (% de la mise) <input name="tp_percent" type="number" min="1" step="0.1"></label>
+        <label class="mult">Couper la perte à (% de la mise, 100 = jamais) <input name="sl_percent" type="number" min="5" max="100" step="1"></label>
+        <label class="mult">Force de la baisse avant d'acheter (écarts-types) <input name="dip_sigma" type="number" min="0" max="10" step="0.1"></label>
+        <label class="mult">Durée max d'une position (min, 0 = illimitée) <input name="max_hold_minutes" type="number" min="0" step="1"></label>
+        <label class="mult">Multiplicateur (0 = le plus petit proposé) <input name="multiplier" type="number" min="0" step="1"></label>
+        <label class="mult">Contrats simulés minimum avant d'acheter <input name="mult_min_trades" type="number" min="3"></label>
+        <label>Mise par achat (USD) <input name="stake" type="number" step="0.01" min="0.35"></label>
+        <label>Durée du contrat (ticks) <input name="duration_ticks" type="number" min="1" max="10"></label>
+        <label>Stratégie <select name="strategy"></select></label>
+        <label>Ticks analysés <input name="lookback_ticks" type="number" min="5" max="200"></label>
+        <label>Perte max du jour (USD) <input name="max_daily_loss" type="number" step="0.01"></label>
+        <label>Objectif de gain du jour (USD, 0 = aucun) <input name="daily_profit_target" type="number" step="0.01"></label>
+        <label>Pertes d'affilée max <input name="max_consecutive_losses" type="number" min="1"></label>
+        <label>Achats max par jour <input name="max_trades_per_day" type="number" min="1"></label>
+        <label>Solde plancher (USD) <input name="min_balance" type="number" step="0.01"></label>
+        <label>Pause entre achats (s) <input name="cooldown_seconds" type="number" step="1" min="1"></label>
+        <label>Quand une limite est atteinte <select name="auto_resume"><option value="1">Pause puis reprise automatique</option><option value="0">Arrêt complet</option></select></label>
+        <label>Durée de la pause après des pertes (min) <input name="pause_minutes" type="number" step="0.5" min="0.5"></label>
+        <label>Mode Auto : contrats simulés minimum avant de choisir <input name="auto_min_trades" type="number" min="5"></label>
+        <label>Durée des contrats sur les marchés lents (min) <input name="slow_duration_minutes" type="number" min="1" step="1"></label>
+        <label>Positions ouvertes en même temps (max) <input name="max_open_positions" type="number" min="1" max="20"></label>
+        <label>Mise en % du solde (0 = mise fixe) <input name="stake_percent" type="number" min="0" max="20" step="0.1"></label>
+        <div class="full btnrow"><button type="submit">Enregistrer les réglages</button><span class="meta" id="settingsMsg"></span></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Journal</h2>
+      <div class="events" id="events"></div>
+    </div>
+  </section>
+
+  <div class="banner info">
+    Les indices synthétiques de Deriv sont générés au hasard et un contrat gagnant rapporte moins que ce que coûte un contrat perdant.
+    Aucune stratégie ne garantit un gain : sur la durée, la tendance attendue est négative. N'engagez que ce que vous acceptez de perdre en entier.
+  </div>
+</main>
+
+<dialog id="realDialog">
+  <h3 style="margin-top:0">Activer le trading en argent réel</h3>
+  <p class="meta" style="line-height:1.6">Le robot va passer de vrais ordres avec votre argent. Les limites de risque restent actives, mais vous pouvez perdre la totalité de votre solde.
+  Pour confirmer, tapez exactement : <b>JE PEUX TOUT PERDRE</b></p>
+  <input id="realPhrase" style="width:100%" autocomplete="off">
+  <div class="btnrow" style="margin-top:14px; justify-content:flex-end">
+    <button id="realCancel">Annuler</button>
+    <button id="realOk" class="stop" style="flex:0">Confirmer</button>
+  </div>
+  <div class="meta" id="realMsg" style="margin-top:8px"></div>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let S = null, pnlRange = "today", historyTab = "local", derivRows = null, settingsLoaded = false;
+
+const fmt = (v, d = 2) => (v == null || isNaN(v)) ? "–" : Number(v).toFixed(d);
+const money = (v) => v == null ? "–" : `${fmt(v)} ${S?.currency || "USD"}`;
+const signed = (v) => v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v))}`;
+const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const time = (t) => t ? new Date(t * 1000).toLocaleTimeString("fr-FR") : "–";
+const dateTime = (t) => t ? new Date(t * 1000).toLocaleString("fr-FR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit"}) : "–";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dirPill = (d) => d === "MULTUP" ? '<span class="pill up">▲ ACHAT ×</span>' : d === "CALL" ? '<span class="pill up">▲ HAUSSE</span>' : d === "PUT" ? '<span class="pill down">▼ BAISSE</span>' : esc(d);
+
+// ------------------------------------------------------------------ WebSocket
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = (e) => { S = JSON.parse(e.data); render(); };
+  ws.onclose = () => { $("connText").textContent = "Robot hors ligne (relancez-le)"; $("connDot").className = "dot"; setTimeout(connect, 1500); };
+}
+connect();
+setInterval(() => $("clock").textContent = new Date().toLocaleTimeString("fr-FR"), 1000);
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {}) });
+  return r.json();
+}
+
+// ------------------------------------------------------------------ Rendu
+function render() {
+  const st = S.stats, td = st.today, all = st.all, set = S.settings;
+  // En-tête
+  const real = S.is_real_account;
+  $("modeBadge").className = "badge " + (real ? "real" : "demo");
+  $("modeBadge").textContent = real ? "ARGENT RÉEL" : (S.account?.loginid ? "DÉMO" : (S.mode === "reel" ? "RÉEL (non connecté)" : "DÉMO"));
+  document.querySelectorAll("#modeSwitch button").forEach(x => {
+    x.classList.toggle("active", x.dataset.m === S.mode);
+    x.title = S.tokens_available[x.dataset.m] ? "" : "Aucun jeton pour ce compte dans .env";
+  });
+  $("connDot").className = "dot" + (S.connected ? " on" : "");
+  $("connText").textContent = S.connected ? "Compte Deriv connecté" : (S.market_connected ? "Prix en direct · compte non connecté" : "Déconnecté");
+  $("accountText").textContent = S.account?.loginid ? `Compte ${S.account.loginid}` : (S.has_token ? "" : "Aucun jeton API");
+  const lat = [];
+  if (S.tick_latency_ms != null) lat.push(`prix ≈ ${Math.round(S.tick_latency_ms)} ms`);
+  if (S.latency_ms != null) lat.push(`dernier achat ${Math.round(S.latency_ms)} ms`);
+  $("latencyText").textContent = lat.join(" · ");
+
+  // Bandeaux
+  const b = [];
+  if (!S.has_token) b.push(["warn", S.mode === "reel" ? "Aucun jeton réel. Collez-le après <b>DERIV_TOKEN_REEL=</b> dans le fichier <b>.env</b>, puis relancez le robot." : "Aucun jeton API trouvé. Ouvrez le fichier <b>.env</b>, collez votre jeton démo après <b>DERIV_TOKEN_DEMO=</b>, puis relancez le robot."]);
+  if (S.has_token && !S.app_id_set) b.push(["warn", "App ID manquant. Créez une application sur <b>developers.deriv.com</b> (Dashboard), puis mettez son numéro après <b>DERIV_APP_ID=</b> dans le fichier <b>.env</b> et relancez le robot. Les prix s'affichent déjà, mais aucun achat n'est possible sans lui."]);
+  if (S.mode === "demo" && real) b.push(["bad", "Le jeton démo appartient à un compte <b>RÉEL</b>. Par sécurité, le robot ne passera aucun ordre."]);
+  if (real && !S.real_confirmed) b.push(["bad", "Compte en argent réel connecté. Le trading reste bloqué tant que vous ne l'avez pas confirmé (bouton « Activer l'argent réel »)."]);
+  if (real && S.real_confirmed) b.push(["bad", "Trading en <b>ARGENT RÉEL</b> actif. Chaque achat engage votre solde."]);
+  if (flash && flash.until > Date.now()) b.unshift(["bad", esc(flash.text)]);
+  $("banners").innerHTML = b.map(([k, t]) => `<div class="banner ${k}">${t}</div>`).join("");
+
+  // KPIs
+  $("kBalance").textContent = money(S.balance);
+  $("kBalanceSub").textContent = S.account?.loginid ? (real ? "Compte réel" : "Compte démo (argent virtuel)") : "";
+  $("kPnl").textContent = signed(td.pnl); $("kPnl").className = "value num " + cls(td.pnl);
+  $("kPnlSub").textContent = `Gains ${signed(td.gross_win)} · pertes ${signed(td.gross_loss)}`;
+  $("kTrades").textContent = td.trades;
+  $("kTradesSub").textContent = `${td.wins} gagnés · ${td.losses} perdus`;
+  $("kWin").textContent = td.trades ? `${fmt(td.win_rate, 1)} %` : "–";
+  $("kWinSub").textContent = td.avg_payout_pct != null ? `Gain moyen par victoire : +${td.avg_payout_pct} %` : "";
+  $("kStaked").textContent = money(td.staked);
+  $("kStakedSub").textContent = `Mise actuelle ${fmt(S.effective_stake)}${set.stake_percent > 0 ? ` (${set.stake_percent} % du solde)` : ""}`;
+  $("kAll").textContent = signed(all.pnl); $("kAll").className = "value num " + cls(all.pnl);
+  $("kAllSub").textContent = `${all.trades} achats · ${fmt(all.win_rate, 1)} % gagnés`;
+
+  // Pilotage
+  $("runDot").className = "dot" + (S.running ? " on" : "");
+  const paused = S.running && S.paused_until && S.paused_until > S.now;
+  $("runText").textContent = !S.running ? "Arrêté" : paused ? `En pause jusqu'à ${new Date(S.paused_until * 1000).toLocaleString("fr-FR", {weekday: "short", hour: "2-digit", minute: "2-digit"})}` : "En marche : le robot surveille les marchés";
+  $("runDot").style.background = paused ? "var(--warn)" : "";
+  $("runReason").textContent = S.running ? (paused ? `Raison : ${S.pause_reason}. Reprise automatique.` : "") : (S.blocked_reason ? `Bloqué : ${S.blocked_reason}` : (S.stop_reason ? `Dernier arrêt : ${S.stop_reason}` : "Prêt à démarrer"));
+  $("btnStart").disabled = S.running || !S.connected || !!S.blocked_reason;
+  $("btnStop").disabled = !S.running;
+  $("btnReal").style.display = (real && !S.real_confirmed) ? "" : "none";
+  const gauge = (id, val, max, text) => {
+    const pct = max > 0 ? Math.min(100, Math.max(0, val / max * 100)) : 0;
+    $(id).style.width = pct + "%"; $(id).className = pct >= 80 ? "hot" : "";
+    $(id + "Text").textContent = text;
+  };
+  const loss = Math.max(0, -td.pnl);
+  gauge("gLoss", loss, set.max_daily_loss, `${fmt(loss)} / ${fmt(set.max_daily_loss)}`);
+  gauge("gGain", Math.max(0, td.pnl), set.daily_profit_target, set.daily_profit_target > 0 ? `${fmt(Math.max(0, td.pnl))} / ${fmt(set.daily_profit_target)}` : "aucun objectif");
+  gauge("gStreak", st.consecutive_losses, set.max_consecutive_losses, `${st.consecutive_losses} / ${set.max_consecutive_losses}`);
+  gauge("gCount", td.trades, set.max_trades_per_day, `${td.trades} / ${set.max_trades_per_day}`);
+  $("gGain").style.background = "var(--good)";
+  const sig = S.signal === "MULTUP" ? "▲ repli détecté : achat" : S.signal === "CALL" ? "▲ hausse" : S.signal === "PUT" ? "▼ baisse" : "aucun signal (on attend)";
+  const ap = S.auto_pick;
+  const pickTxt = !ap ? "Choix auto : pas encore assez de contrats simulés" :
+    ap.reason === "manuel" ? `${S.symbols[ap.symbol] || ap.symbol} · ${S.strategies[ap.strategy] || ap.strategy}` :
+    `Choix auto : ${S.symbols[ap.symbol]} · ${S.strategies[ap.strategy]} (${fmt(ap.win_rate, 1)} % sur ${ap.trades} contrats simulés${ap.tradable ? "" : ", sous le seuil : on attend"})`;
+  $("signalText").textContent = `${pickTxt}. Signal : ${sig}`;
+
+  // Graphique des prix
+  $("symbolTitle").textContent = S.symbols[S.display_symbol] || S.display_symbol;
+  const last = S.ticks.length ? S.ticks[S.ticks.length - 1] : null;
+  $("lastPrice").textContent = last ? `Dernier prix ${last[1]}` : "";
+  priceChart.draw(S.ticks.map(([t, p]) => ({x: t, y: p})), {
+    fmtY: (v) => v.toFixed(3), fmtX: (t) => time(t),
+    markers: S.open_positions.filter(p => p.entry_spot).map(p => ({y: Number(p.entry_spot), label: p.direction === "CALL" ? "Entrée ▲" : "Entrée ▼"})),
+  });
+
+  // Positions ouvertes
+  $("openCount").textContent = S.open_positions.length ? `${S.open_positions.length} en cours` : "";
+  $("openWrap").innerHTML = S.open_positions.length ? `
+    <table><thead><tr><th>Contrat</th><th>Marché</th><th>Sens</th><th class="r">Mise</th><th class="r">Paiement si gagné</th><th class="r">Prix d'entrée</th><th class="r">Prix actuel</th><th>Avancement</th><th class="r">Résultat en cours</th></tr></thead><tbody>
+    ${S.open_positions.map(p => `<tr>
+      <td class="num">#${p.contract_id}</td><td>${esc(S.symbols[p.symbol] || p.symbol)}</td><td>${dirPill(p.direction)}</td>
+      <td class="r num">${fmt(p.buy_price)}</td><td class="r num">${fmt(p.payout)}</td>
+      <td class="r num">${p.entry_spot ?? "…"}</td><td class="r num">${p.current_spot ?? "…"}</td>
+      <td>${p.duration_unit === "mult" ? `<span class="meta num">revente à +${fmt(p.take_profit)} · ${p.stop_loss ? "stop −" + fmt(p.stop_loss) : "sans stop"} · ×${p.multiplier}${p.expiry_time ? " · " + Math.max(0, Math.floor((p.expiry_time - S.now) / 60)) + " min max" : ""}</span>` : p.duration_unit === "m" && p.expiry_time ? (() => { const tot = p.tick_count * 60, left = Math.max(0, p.expiry_time - S.now); return `<span class="progress"><div style="width:${Math.min(100, (1 - left / tot) * 100)}%"></div></span><span class="meta num">${Math.floor(left / 60)} min ${String(Math.floor(left % 60)).padStart(2, "0")} s restantes</span>`; })() : `<span class="progress"><div style="width:${Math.min(100, p.ticks_done / p.tick_count * 100)}%"></div></span><span class="meta num">${p.ticks_done}/${p.tick_count} ticks</span>`}</td>
+      <td class="r num ${cls(p.profit)}">${signed(p.profit)}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Aucune position ouverte.</div>`;
+
+  // Courbe des gains
+  const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  const list = S.trades.slice().reverse().filter(t => pnlRange === "all" || t.sell_time * 1000 >= today0.getTime());
+  let cum = 0;
+  const pts = list.length ? [{x: list[0].buy_time, y: 0}] : [];
+  list.forEach(t => { cum += t.profit; pts.push({x: t.sell_time, y: +cum.toFixed(2), t}); });
+  pnlChart.draw(pts, { fmtY: (v) => signed(v), fmtX: (t) => dateTime(t), zero: true, area: true,
+    extra: (p) => p.t ? `${p.t.direction === "CALL" ? "▲" : "▼"} ${signed(p.t.profit)} sur ce contrat` : "Départ" });
+
+  // Statistiques
+  const sl = [
+    ["Achats (jour / total)", `${td.trades} / ${all.trades}`],
+    ["Gagnés · perdus (jour)", `${td.wins} · ${td.losses}`],
+    ["Meilleur achat (jour)", signed(td.best)],
+    ["Pire achat (jour)", signed(td.worst)],
+    ["Total gagné (jour)", signed(td.gross_win)],
+    ["Total perdu (jour)", signed(td.gross_loss)],
+    ["Taux de réussite (total)", all.trades ? `${fmt(all.win_rate, 1)} %` : "–"],
+    ["Taux nécessaire pour être à zéro", `${fmt(S.needed_win_rate, 1)} %`],
+    ["Total misé (total)", money(all.staked)],
+    ["Gain / perte (total)", signed(all.pnl)],
+  ];
+  $("statsList").innerHTML = sl.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join("");
+
+  renderLab();
+  renderMarkets();
+
+  // Historique
+  if (historyTab === "local") renderLocalHistory();
+
+  // Journal
+  $("events").innerHTML = S.events.map(e => `<div class="${e.level}">${time(e.t)}  ${esc(e.text)}</div>`).join("") || `<div>Aucun événement.</div>`;
+
+  // Réglages (remplis une seule fois pour ne pas écraser la saisie)
+  const f = $("settingsForm");
+  const nSym = Object.keys(S.symbols).length;
+  if (f.symbol.options.length !== nSym + 1) {
+    const cur = settingsLoaded ? f.symbol.value : set.symbol;
+    f.symbol.innerHTML = `<option value="AUTO">Auto : tous les marchés (${nSym})</option>` + Object.entries(S.symbols).map(([k, v]) => `<option value="${k}">${esc(v)} (${k})</option>`).join("");
+    f.symbol.value = cur;
+  }
+  if (settingsLoaded && settingsLoaded !== (S.is_mult ? "m" : "r")) settingsLoaded = false;
+  if (!settingsLoaded) {
+    f.strategy.innerHTML = `<option value="auto">Auto : meilleure stratégie du moment</option>` + Object.entries(S.strategies).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+    for (const [k, v] of Object.entries(set)) if (f[k]) f[k].value = v;
+    settingsLoaded = S.is_mult ? "m" : "r";
+    f.querySelectorAll(".mult").forEach(el => el.style.display = S.is_mult ? "" : "none");
+    ["duration_ticks", "slow_duration_minutes", "auto_min_trades", "strategy"].forEach(n => { if (f[n]) f[n].closest("label").style.display = S.is_mult ? "none" : ""; });
+  }
+}
+
+function verdict(r) {
+  if (!r || !r.trades) return '<span class="meta">–</span>';
+  if (r.trades < 200) return '<span class="meta">Pas assez de contrats</span>';
+  if (r.ci_low > r.needed) return '<span class="pill won">Avantage possible</span>';
+  if (r.ci_high < r.needed) return '<span class="pill lost">Perdante</span>';
+  return '<span class="pill" style="background:#262b36;color:var(--text-secondary)">Aucun avantage prouvé</span>';
+}
+function rateCell(r) {
+  if (!r || !r.trades) return "–";
+  const c = r.win_rate >= r.needed ? "pos" : "neg";
+  return `<span class="${c}">${fmt(r.win_rate, 1)} %</span> <span class="meta">(${fmt(r.ci_low, 0)}–${fmt(r.ci_high, 0)})</span>`;
+}
+let mktKind = "all";
+function renderMarkets() {
+  const rows = (S.markets || []).filter(m => mktKind === "all" || m.kind === mktKind);
+  const nT = S.markets.filter(m => m.kind === "tick").length;
+  $("mktCount").textContent = `${S.markets.length} marchés ouverts · ${nT} rapides · ${S.markets.length - nT} lents`;
+  const score = (m) => m.best && m.best.trades ? m.best.win_rate - m.needed : -999;
+  rows.sort((a, b) => (b.open - a.open) || (score(b) - score(a)));
+  const pick = S.auto_pick;
+  $("mktWrap").innerHTML = `<table><thead><tr><th>Marché</th><th>Catégorie</th><th>Contrat</th><th class="r">Dernier prix</th><th class="r">Variation</th>
+    <th class="r">Paiement</th><th class="r">Seuil</th><th>Meilleure stratégie (simulée)</th><th class="r">% gagnés</th><th class="r">Contrats</th><th>État</th></tr></thead><tbody>
+    ${rows.map(m => { const b = m.best; const on = pick && pick.symbol === m.symbol; const shown = m.symbol === S.display_symbol;
+      return `<tr data-sym="${esc(m.symbol)}" style="cursor:pointer${shown ? ";background:rgba(51,140,237,.08)" : ""}">
+      <td>${esc(m.name)}</td><td class="meta">${esc(m.group)}</td><td class="meta num">${esc(m.duration)}</td>
+      <td class="r num">${m.last ?? "…"}</td><td class="r num ${cls(m.change_pct)}">${m.change_pct == null ? "–" : `${m.change_pct > 0 ? "+" : ""}${fmt(m.change_pct, 3)} %`}</td>
+      <td class="r num">${m.payout_known ? "" : "≈"}+${fmt(m.payout_pct, 0)} %</td><td class="r num">${fmt(m.needed, 1)} %</td>
+      <td>${b ? esc(b.label.split(" (")[0]) : '<span class="meta">en attente de données</span>'}</td>
+      <td class="r num ${b && b.win_rate >= m.needed ? "pos" : b ? "neg" : ""}">${b ? fmt(b.win_rate, 1) + " %" : "–"}</td>
+      <td class="r num">${b ? b.trades : "–"}</td>
+      <td>${m.open ? '<span class="pill up">position ouverte</span>' : on ? '<span class="pill up" style="background:rgba(51,140,237,.18);color:#8cc0f7">choix auto</span>' : ""}</td></tr>`; }).join("")}
+    </tbody></table>`;
+  $("mktWrap").querySelectorAll("tr[data-sym]").forEach(tr => tr.onclick = () => post("/api/display", { symbol: tr.dataset.sym }));
+}
+
+function aggregate(rows, need) {
+  const by = {};
+  for (const r of rows || []) {
+    const a = by[r.name] ||= { name: r.name, label: r.label, trades: 0, wins: 0, pnl: 0, max_losing_streak: 0, needSum: 0 };
+    a.trades += r.trades; a.wins += r.wins; a.pnl += r.pnl; a.max_losing_streak = Math.max(a.max_losing_streak, r.max_losing_streak);
+    a.needSum += (r.needed ?? need) * r.trades;
+  }
+  Object.values(by).forEach(a => a.needed = a.trades ? a.needSum / a.trades : need);
+  return Object.values(by).map(a => {
+    const n = a.trades, p = n ? a.wins / n : 0, z = 1.96, den = 1 + z * z / n, c = (p + z * z / (2 * n)) / den;
+    const h = n ? z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den : 0;
+    return { ...a, win_rate: n ? p * 100 : null, ci_low: n ? (c - h) * 100 : 0, ci_high: n ? (c + h) * 100 : 100, pnl: +a.pnl.toFixed(2) };
+  });
+}
+function renderLab() {
+  const need = S.needed_win_rate, pay = S.payout_ratio * 100;
+  const mins = S.lab_since ? Math.max(0, Math.round((S.now - S.lab_since) / 60)) : 0;
+  const bt = S.backtest;
+  if (S.is_mult) $("labIntro").innerHTML = `Multiplicateurs : on achète après une baisse, on revend dès que le gain atteint <b>+${fmt(S.settings.tp_percent, 0)} %</b> de la mise, ` +
+    `on coupe à <b>−${fmt(S.settings.sl_percent, 0)} %</b>. Avec ces réglages il faut gagner environ <b>${fmt(need, 1)} %</b> des contrats pour ne pas perdre d'argent (le seuil exact de chaque ligne tient compte des gains et pertes réellement observés). ` +
+    `Simulation sur les vrais prix depuis ${mins} min, comparée à un achat au hasard.`;
+  else $("labIntro").innerHTML = `Paiement actuel : <b>+${fmt(pay, 0)} %</b> par contrat gagnant. Seuil de rentabilité : <b>${fmt(need, 1)} %</b> de réussite. ` +
+    `Les 5 stratégies sont simulées sur les ${Object.keys(S.symbols).length} marchés en même temps (ticks pour les marchés rapides, bougies d'une minute pour les lents), sur les vrais prix, avec vos réglages, depuis ${mins} min. ` +
+    `Entre parenthèses : la fourchette de confiance à 95 %. Une stratégie n'a un vrai avantage que si le bas de la fourchette dépasse le seuil.` +
+    (bt ? ` Backtest : ${bt.done}/${bt.symbols.length} marché(s), ${bt.ticks} points de prix${bt.partial ? " (en cours…)" : ""}, ${dateTime(bt.at)}.` : "");
+  $("btnBacktest").disabled = S.backtest_running || !S.market_connected || S.is_mult;
+  $("btnBacktest").textContent = S.is_mult ? "Backtest : mode Hausse/Baisse seulement" : S.backtest_running ? "Backtest en cours…" : (S.settings.symbol === "AUTO" ? "Lancer le backtest (tous les marchés)" : "Lancer le backtest (20 000 ticks)");
+  const live = aggregate(S.lab, need), btAgg = aggregate(bt?.results, need);
+  const btBy = {}; btAgg.forEach(r => btBy[r.name] = r);
+  const usedStrat = S.auto_pick?.strategy;
+  let html = `<div class="meta" style="margin:4px 0 6px">Par stratégie, tous marchés confondus</div><table><thead><tr>
+      <th>Stratégie</th>
+      <th class="r">Direct : contrats</th><th class="r">% gagnés</th><th class="r">Gain / perte</th><th class="r">Pire série</th>
+      <th class="r">Backtest : contrats</th><th class="r">% gagnés</th><th class="r">Gain / perte</th><th class="r">Pire série</th>
+      <th>Verdict (backtest)</th></tr></thead><tbody>
+    ${live.map(r => { const b = btBy[r.name]; const active = r.name === usedStrat; return `<tr${active ? ' style="background:rgba(51,140,237,.08)"' : ""}>
+      <td>${esc(r.label)}${active ? ' <span class="pill up" style="background:rgba(51,140,237,.18);color:#8cc0f7">choisie</span>' : ""}</td>
+      <td class="r num">${r.trades}</td><td class="r num">${rateCell(r)}</td>
+      <td class="r num ${cls(r.pnl)}">${r.trades ? signed(r.pnl) : "–"}</td><td class="r num">${r.trades ? r.max_losing_streak : "–"}</td>
+      <td class="r num">${b ? b.trades : "–"}</td><td class="r num">${rateCell(b)}</td>
+      <td class="r num ${b ? cls(b.pnl) : ""}">${b ? signed(b.pnl) : "–"}</td><td class="r num">${b ? b.max_losing_streak : "–"}</td>
+      <td>${verdict(b)}</td></tr>`; }).join("")}
+    </tbody></table>`;
+  const top = S.lab.filter(r => r.trades >= 5 && r.name !== "aleatoire").sort((a, b) => (b.win_rate - b.needed) - (a.win_rate - a.needed) || b.trades - a.trades).slice(0, 10);
+  html += `<div class="meta" style="margin:18px 0 6px">Meilleures combinaisons marché + stratégie en direct (celles que le mode Auto peut choisir)</div>` +
+    (top.length ? `<table><thead><tr><th>Marché</th><th>Stratégie</th><th class="r">Contrats</th><th class="r">% gagnés</th><th class="r">Seuil</th><th class="r">Gain / perte</th></tr></thead><tbody>
+    ${top.map(r => { const on = S.auto_pick && S.auto_pick.symbol === r.symbol && S.auto_pick.strategy === r.name; return `<tr${on ? ' style="background:rgba(51,140,237,.08)"' : ""}>
+      <td>${esc(S.symbols[r.symbol] || r.symbol)}${on ? ' <span class="pill up" style="background:rgba(51,140,237,.18);color:#8cc0f7">choix auto</span>' : ""}</td><td>${esc(r.label)}</td>
+      <td class="r num">${r.trades}</td><td class="r num">${rateCell(r)}</td><td class="r num">${fmt(r.needed, 1)} %</td><td class="r num ${cls(r.pnl)}">${signed(r.pnl)}</td></tr>`; }).join("")}
+    </tbody></table>` : `<div class="empty">Pas encore assez de contrats simulés. Patientez quelques minutes.</div>`);
+  $("labWrap").innerHTML = html;
+}
+
+function renderLocalHistory() {
+  const rows = S.trades;
+  $("historyWrap").innerHTML = rows.length ? `
+    <table><thead><tr><th>Achat</th><th>Clôture</th><th>Contrat</th><th>Marché</th><th>Sens</th><th class="r">Entrée</th><th class="r">Sortie</th><th class="r">Mise</th><th class="r">Payé</th><th>Résultat</th><th class="r">Gain / perte</th></tr></thead><tbody>
+    ${rows.map(t => `<tr>
+      <td class="num">${dateTime(t.buy_time)}</td><td class="num">${time(t.sell_time)}</td><td class="num">#${t.contract_id}</td>
+      <td>${esc(S.symbols[t.symbol] || t.symbol)}</td><td>${dirPill(t.direction)}</td>
+      <td class="r num">${t.entry_spot ?? "–"}</td><td class="r num">${t.exit_spot ?? "–"}</td>
+      <td class="r num">${fmt(t.buy_price)}</td><td class="r num">${fmt(t.sell_price)}</td>
+      <td><span class="pill ${t.profit > 0 ? "won" : "lost"}">${t.profit > 0 ? "GAGNÉ" : "PERDU"}</span></td>
+      <td class="r num ${cls(t.profit)}">${signed(t.profit)}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Aucun achat pour l'instant. Démarrez le robot pour voir l'historique ici.</div>`;
+}
+
+async function loadDerivHistory() {
+  $("historyWrap").innerHTML = `<div class="empty">Chargement du relevé Deriv…</div>`;
+  const r = await (await fetch("/api/history?limit=100")).json();
+  if (!r.ok) { $("historyWrap").innerHTML = `<div class="empty">Impossible de charger le relevé : ${esc(r.error)}</div>`; return; }
+  $("historyWrap").innerHTML = r.rows.length ? `
+    <table><thead><tr><th>Achat</th><th>Vente</th><th>Description</th><th class="r">Mise</th><th class="r">Vendu</th><th class="r">Gain / perte</th></tr></thead><tbody>
+    ${r.rows.map(t => { const p = (+t.sell_price) - (+t.buy_price); return `<tr>
+      <td class="num">${dateTime(t.purchase_time)}</td><td class="num">${dateTime(t.sell_time)}</td>
+      <td style="white-space:normal;max-width:520px" class="meta">${esc(t.longcode || t.shortcode)}</td>
+      <td class="r num">${fmt(t.buy_price)}</td><td class="r num">${fmt(t.sell_price)}</td>
+      <td class="r num ${cls(p)}">${signed(p)}</td></tr>`; }).join("")}
+    </tbody></table>` : `<div class="empty">Aucune opération sur ce compte.</div>`;
+}
+
+// ------------------------------------------------------------------ Graphique (une série, ligne 2px, réticule + infobulle)
+function LineChart(el, opts) {
+  const canvas = el.querySelector("canvas"), tip = el.querySelector(".tip");
+  let data = [], o = {}, hover = null;
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function draw(d, options) { data = d; o = options || {}; paint(); }
+  function paint() {
+    const dpr = window.devicePixelRatio || 1, W = el.clientWidth, H = el.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    const c = canvas.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    const pad = {l: 64, r: 12, t: 10, b: 24};
+    if (data.length < 2) {
+      c.fillStyle = css("--text-muted"); c.font = "13px -apple-system, sans-serif"; c.textAlign = "center";
+      c.fillText(opts.empty, W / 2, H / 2); tip.style.display = "none"; return;
+    }
+    let ys = data.map(p => p.y).concat((o.markers || []).map(m => m.y));
+    if (o.zero) ys.push(0);
+    let y0 = Math.min(...ys), y1 = Math.max(...ys); if (y0 === y1) { y0 -= 1; y1 += 1; }
+    const span = y1 - y0; y0 -= span * .08; y1 += span * .08;
+    const x0 = data[0].x, x1 = data[data.length - 1].x || x0 + 1;
+    const X = (x) => pad.l + (x - x0) / Math.max(1e-9, x1 - x0) * (W - pad.l - pad.r);
+    const Y = (y) => pad.t + (1 - (y - y0) / (y1 - y0)) * (H - pad.t - pad.b);
+    // Grille discrète
+    c.strokeStyle = "#232834"; c.lineWidth = 1; c.fillStyle = css("--text-muted"); c.font = "11px -apple-system, sans-serif"; c.textAlign = "right"; c.textBaseline = "middle";
+    for (let i = 0; i <= 4; i++) {
+      const v = y0 + (y1 - y0) * i / 4, yy = Math.round(Y(v)) + .5;
+      c.beginPath(); c.moveTo(pad.l, yy); c.lineTo(W - pad.r, yy); c.stroke();
+      c.fillText(o.fmtY(v), pad.l - 8, yy);
+    }
+    if (o.zero) { c.strokeStyle = "#4a5160"; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(pad.l, Y(0)); c.lineTo(W - pad.r, Y(0)); c.stroke(); c.setLineDash([]); }
+    (o.markers || []).forEach(m => {
+      c.strokeStyle = css("--warn"); c.setLineDash([3, 3]); c.beginPath(); c.moveTo(pad.l, Y(m.y)); c.lineTo(W - pad.r, Y(m.y)); c.stroke(); c.setLineDash([]);
+      c.fillStyle = css("--warn-text"); c.textAlign = "left"; c.fillText(m.label, pad.l + 6, Y(m.y) - 9);
+    });
+    const color = css("--series-1");
+    if (o.area) {
+      const g = c.createLinearGradient(0, pad.t, 0, H - pad.b); g.addColorStop(0, "rgba(51,140,237,.25)"); g.addColorStop(1, "rgba(51,140,237,0)");
+      c.beginPath(); c.moveTo(X(data[0].x), Y(o.zero ? 0 : y0)); data.forEach(p => c.lineTo(X(p.x), Y(p.y))); c.lineTo(X(data[data.length - 1].x), Y(o.zero ? 0 : y0)); c.closePath(); c.fillStyle = g; c.fill();
+    }
+    c.strokeStyle = color; c.lineWidth = 2; c.lineJoin = "round"; c.beginPath();
+    data.forEach((p, i) => i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y))); c.stroke();
+    // Dernier point
+    const lp = data[data.length - 1];
+    c.fillStyle = color; c.strokeStyle = css("--surface-1"); c.lineWidth = 2; c.beginPath(); c.arc(X(lp.x), Y(lp.y), 4, 0, Math.PI * 2); c.fill(); c.stroke();
+    // Survol
+    if (hover != null) {
+      let best = data[0]; for (const p of data) if (Math.abs(X(p.x) - hover) < Math.abs(X(best.x) - hover)) best = p;
+      const hx = X(best.x), hy = Y(best.y);
+      c.strokeStyle = "#596173"; c.lineWidth = 1; c.beginPath(); c.moveTo(hx, pad.t); c.lineTo(hx, H - pad.b); c.stroke();
+      c.fillStyle = color; c.strokeStyle = css("--surface-1"); c.lineWidth = 2; c.beginPath(); c.arc(hx, hy, 5, 0, Math.PI * 2); c.fill(); c.stroke();
+      tip.innerHTML = `<b class="num">${o.fmtY(best.y)}</b><br><span class="meta">${o.fmtX(best.x)}</span>${o.extra ? `<br><span class="meta">${esc(o.extra(best))}</span>` : ""}`;
+      tip.style.display = "block";
+      tip.style.left = Math.min(W - tip.offsetWidth - 4, hx + 12) + "px"; tip.style.top = Math.max(0, hy - tip.offsetHeight - 10) + "px";
+    } else tip.style.display = "none";
+  }
+  el.addEventListener("mousemove", (e) => { hover = e.clientX - el.getBoundingClientRect().left; paint(); });
+  el.addEventListener("mouseleave", () => { hover = null; paint(); });
+  window.addEventListener("resize", paint);
+  return { draw };
+}
+const priceChart = LineChart($("priceChart"), { empty: "En attente des prix…" });
+const pnlChart = LineChart($("pnlChart"), { empty: "La courbe apparaîtra après le premier achat." });
+
+// ------------------------------------------------------------------ Actions
+$("btnStart").onclick = async () => { const r = await post("/api/start"); if (!r.ok) alertBanner(r.error); };
+$("btnStop").onclick = () => post("/api/stop");
+document.querySelectorAll("#modeSwitch button").forEach(b => b.onclick = async () => {
+  if (b.dataset.m === S.mode) return;
+  if (S.running) { alertBanner("Arrêtez d'abord le robot avant de changer de compte."); return; }
+  const r = await post("/api/mode", { mode: b.dataset.m });
+  if (!r.ok) alertBanner(r.error);
+});
+document.querySelectorAll("#mktTabs button").forEach(b => b.onclick = () => {
+  mktKind = b.dataset.k; document.querySelectorAll("#mktTabs button").forEach(x => x.classList.toggle("active", x === b)); renderMarkets();
+});
+$("btnBacktest").onclick = () => post("/api/backtest");
+$("btnLabReset").onclick = () => post("/api/lab-reset");
+$("btnReset").onclick = () => post("/api/reset-streak");
+$("btnReal").onclick = () => { $("realPhrase").value = ""; $("realMsg").textContent = ""; $("realDialog").showModal(); };
+$("realCancel").onclick = () => $("realDialog").close();
+$("realOk").onclick = async () => {
+  const r = await post("/api/confirm-real", { phrase: $("realPhrase").value });
+  if (r.ok) $("realDialog").close(); else $("realMsg").textContent = r.error;
+};
+$("settingsForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target).entries());
+  const r = await post("/api/settings", body);
+  $("settingsMsg").textContent = r.ok ? "Enregistré ✓" : r.errors.join(" · ");
+  setTimeout(() => $("settingsMsg").textContent = "", 4000);
+};
+document.querySelectorAll("#pnlTabs button").forEach(b => b.onclick = () => {
+  pnlRange = b.dataset.r; document.querySelectorAll("#pnlTabs button").forEach(x => x.classList.toggle("active", x === b)); render();
+});
+$("tabLocal").onclick = () => { historyTab = "local"; $("tabLocal").classList.add("active"); $("tabDeriv").classList.remove("active"); renderLocalHistory(); };
+$("tabDeriv").onclick = () => { historyTab = "deriv"; $("tabDeriv").classList.add("active"); $("tabLocal").classList.remove("active"); loadDerivHistory(); };
+$("btnCsv").onclick = () => location.href = "/api/export.csv";
+let flash = null;
+function alertBanner(text) { flash = { text, until: Date.now() + 6000 }; render(); }
+</script>
+</body>
+</html>

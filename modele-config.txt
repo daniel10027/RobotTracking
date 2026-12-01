@@ -1,0 +1,64 @@
+# ============================================================
+#  Configuration du robot Deriv. Le lanceur le copie en ".env"
+#  puis remplissez DERIV_TOKEN_DEMO. Ne partagez JAMAIS ce fichier.
+# ============================================================
+
+# Jetons d'accès personnels (PAT, commencent par "pat_") créés sur
+# https://developers.deriv.com > Dashboard > API tokens, avec le droit "trade".
+DERIV_TOKEN_DEMO=
+# Jeton du compte RÉEL : laissez vide tant que vous testez en démo.
+DERIV_TOKEN_REEL=
+
+# App ID de VOTRE application (obligatoire avec un jeton pat_).
+# https://developers.deriv.com > Dashboard > enregistrer une application de type PAT.
+# L'ancien identifiant 1089 ne fonctionne plus.
+DERIV_APP_ID=
+
+# Mode au démarrage : "demo" (par défaut) ou "reel". Vous pouvez aussi basculer
+# avec les boutons Démo / Réel en haut du tableau de bord.
+# demo utilise DERIV_TOKEN_DEMO, reel utilise DERIV_TOKEN_REEL.
+# En mode demo, le robot REFUSE de trader si le jeton est celui d'un compte réel.
+# En mode reel, il faut AUSSI taper une phrase de confirmation dans le tableau de bord.
+MODE=demo
+
+# Marché : 1HZ50V = Volatility 50 (1s) Index, ou AUTO pour laisser le robot choisir parmi tous
+SYMBOL=1HZ50V
+
+# ---------- Gestion du risque ----------
+# Mise fixe par trade, en USD (minimum Deriv : 0.35)
+STAKE=0.35
+# Durée de chaque contrat, en ticks (1 à 10)
+DURATION_TICKS=5
+# Arrêt automatique si la perte du jour atteint ce montant (USD)
+MAX_DAILY_LOSS=1.50
+# Arrêt automatique si le gain du jour atteint ce montant (USD). 0 = désactivé
+DAILY_PROFIT_TARGET=0
+# Arrêt automatique après N pertes d'affilée
+MAX_CONSECUTIVE_LOSSES=3
+# Nombre maximum de trades par jour
+MAX_TRADES_PER_DAY=500
+# Le robot s'arrête si le solde descend sous ce montant (USD)
+MIN_BALANCE=5.00
+# Pause minimale entre deux trades, en secondes
+COOLDOWN_SECONDS=10
+
+# ---------- Stratégie ----------
+# tendance, contre, rsi, ema, aleatoire, ou auto (meilleure stratégie du moment)
+STRATEGY=tendance
+# Nombre de ticks analysés avant chaque décision
+LOOKBACK_TICKS=20
+
+# Quand une limite est atteinte : 1 = pause puis reprise automatique, 0 = arrêt complet
+AUTO_RESUME=1
+# Durée de la pause après une série de pertes (minutes)
+PAUSE_MINUTES=5
+
+# Durée des contrats sur les marchés lents (or, forex...), en minutes
+SLOW_DURATION_MINUTES=5
+# Nombre maximum de positions ouvertes en même temps (une par marché)
+MAX_OPEN_POSITIONS=3
+# Mise en % du solde (0 = mise fixe STAKE)
+STAKE_PERCENT=0
+
+# Port du tableau de bord local (http://127.0.0.1:PORT)
+PORT=8765
