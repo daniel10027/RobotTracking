@@ -1,55 +1,78 @@
-# RobotTracking — Robot de trading Deriv
+<div align="center">
 
-Robot de trading automatique pour les indices synthétiques **Deriv** (Volatility, Jump, Step, Boom/Crash…),
-avec un tableau de bord web local pour piloter, surveiller et analyser les résultats en temps réel.
+# 🤖 RobotTracking
 
-![Tableau de bord](docs/images/dashboard.png)
+### Robot de trading automatique pour les indices synthétiques Deriv
 
-## ⚠️ Avertissement
+📈 📉 💹 📊 💰
 
-Les indices synthétiques de Deriv sont **générés au hasard**. Le prix d'une seconde à l'autre ne dépend
-pas du passé : aucune stratégie, aucun indicateur, ne peut le prédire de façon fiable.
+[![Licence](https://img.shields.io/badge/licence-MIT-2ea44f.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![Plateforme](https://img.shields.io/badge/plateforme-macOS-999999.svg?logo=apple&logoColor=white)](#installation)
+[![API](https://img.shields.io/badge/API-Deriv-FF444F.svg)](https://developers.deriv.com)
+[![Statut](https://img.shields.io/badge/statut-expérimental-orange.svg)](#avertissement)
 
-- Un contrat gagnant rapporte environ **+95 %** de la mise, un contrat perdant coûte **−100 %**. Il faut
-  donc gagner plus de ~51,5 % des contrats juste pour ne rien perdre. Sur un marché aléatoire, on en gagne 50 %.
-- **Sur la durée, le résultat attendu est une perte**, quelle que soit la stratégie utilisée.
-- N'utilisez que de l'argent que vous acceptez de perdre entièrement. Testez d'abord en **mode démo**
-  pendant plusieurs jours avant d'envisager l'argent réel.
-- Ce projet est fourni à but **éducatif et expérimental** (étude de stratégies de trading algorithmique,
-  WebSocket, dashboards temps réel). Ce n'est **pas** un conseil financier et ce n'est **pas** une
-  machine à gagner de l'argent.
+🇫🇷 **Français**&nbsp;·&nbsp;[🇬🇧 English](README.en.md)&nbsp;·&nbsp;[🇩🇪 Deutsch](README.de.md)&nbsp;·&nbsp;[🇪🇸 Español](README.es.md)
+
+</div>
+
+---
+
+Robot de trading automatique pour les indices synthétiques **Deriv** (Volatility, Jump, Step,
+Boom/Crash…), avec un tableau de bord web local pour piloter, surveiller et analyser les résultats
+en temps réel.
+
+<p align="center">
+  <img src="docs/images/dashboard.png" alt="Tableau de bord du robot" width="100%">
+</p>
+
+## Avertissement
+
+> ⚠️ **Les indices synthétiques de Deriv sont générés au hasard.** Le prix d'une seconde à l'autre ne
+> dépend pas du passé : aucune stratégie, aucun indicateur, ne peut le prédire de façon fiable.
+
+- 📉 Un contrat gagnant rapporte environ **+95 %** de la mise, un contrat perdant coûte **−100 %**.
+  Il faut donc gagner plus de ~51,5 % des contrats juste pour ne rien perdre. Sur un marché aléatoire,
+  on en gagne 50 %.
+- 💸 **Sur la durée, le résultat attendu est une perte**, quelle que soit la stratégie utilisée.
+- 🧪 N'utilisez que de l'argent que vous acceptez de perdre entièrement. Testez d'abord en
+  **mode démo** pendant plusieurs jours avant d'envisager l'argent réel.
+- 🎓 Ce projet est fourni à but **éducatif et expérimental** (étude de stratégies de trading
+  algorithmique, WebSocket, dashboards temps réel). Ce n'est **pas** un conseil financier et ce
+  n'est **pas** une machine à gagner de l'argent.
 
 ## Sommaire
 
-- [Fonctionnalités](#fonctionnalités)
-- [Captures d'écran](#captures-décran)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Utilisation](#utilisation)
-- [Gestion du risque](#gestion-du-risque)
-- [Stratégies disponibles](#stratégies-disponibles)
-- [Structure du projet](#structure-du-projet)
-- [Dépannage](#dépannage)
-- [Contribuer](#contribuer)
-- [Licence](#licence)
+- 🚀 [Fonctionnalités](#fonctionnalités)
+- 📸 [Captures d'écran](#captures-décran)
+- ⚙️ [Installation](#installation)
+- 🔧 [Configuration](#configuration)
+- 🕹️ [Utilisation](#utilisation)
+- 🛡️ [Gestion du risque](#gestion-du-risque)
+- 🧠 [Stratégies disponibles](#stratégies-disponibles)
+- 🗂️ [Structure du projet](#structure-du-projet)
+- 🩺 [Dépannage](#dépannage)
+- 🤝 [Contribuer](#contribuer)
+- 📄 [Licence](#licence)
 
 ## Fonctionnalités
 
-- **Connexion directe à l'API Deriv** (WebSocket officielle `api.derivws.com`), comptes démo et réel.
-- **Tableau de bord web local** (http://127.0.0.1:8765) : solde, positions ouvertes, historique des
+- 📡 **Connexion directe à l'API Deriv** (WebSocket officielle `api.derivws.com`), comptes démo et réel.
+- 📊 **Tableau de bord web local** (http://127.0.0.1:8765) : solde, positions ouvertes, historique des
   achats, courbe de gains cumulés, statistiques, journal d'activité en direct.
-- **Tous les marchés en même temps** : indices synthétiques rapides (contrats en ticks) et marchés lents
-  (or, forex, cryptos, indices boursiers — contrats en minutes), avec détection automatique des marchés
-  ouverts et de leurs durées de contrat autorisées.
-- **Laboratoire de stratégies sans risque** : simulation en direct et backtest sur les 20 000 derniers
-  ticks, avec intervalle de confiance à 95 % sur le taux de réussite, pour comparer chaque stratégie à un
-  achat au hasard (témoin).
-- **Mode Auto** : choisit en continu le couple marché + stratégie ayant la meilleure avance simulée sur
-  son seuil de rentabilité.
-- **Gestion du risque intégrée** : mise fixe (pas de martingale), perte maximale du jour, objectif de
-  gain, pertes d'affilée maximum, solde plancher, pause entre achats, reprise automatique.
-- **Export CSV** de l'historique des achats et comparaison avec le relevé officiel Deriv.
-- **Lancement en un clic** sur macOS via `lancer.command` (installe l'environnement Python automatiquement).
+- 🌍 **Tous les marchés en même temps** : indices synthétiques rapides (contrats en ticks) et marchés
+  lents (or, forex, cryptos, indices boursiers — contrats en minutes), avec détection automatique des
+  marchés ouverts et de leurs durées de contrat autorisées.
+- 🧪 **Laboratoire de stratégies sans risque** : simulation en direct et backtest sur les 20 000
+  derniers ticks, avec intervalle de confiance à 95 % sur le taux de réussite, pour comparer chaque
+  stratégie à un achat au hasard (témoin).
+- 🤖 **Mode Auto** : choisit en continu le couple marché + stratégie ayant la meilleure avance simulée
+  sur son seuil de rentabilité.
+- 🛡️ **Gestion du risque intégrée** : mise fixe (pas de martingale), perte maximale du jour, objectif
+  de gain, pertes d'affilée maximum, solde plancher, pause entre achats, reprise automatique.
+- 📄 **Export CSV** de l'historique des achats et comparaison avec le relevé officiel Deriv.
+- 🖱️ **Lancement en un clic** sur macOS via `lancer.command` (installe l'environnement Python
+  automatiquement).
 
 ## Captures d'écran
 
@@ -57,7 +80,7 @@ pas du passé : aucune stratégie, aucun indicateur, ne peut le prédire de faç
 |---|---|
 | ![Tableau de bord](docs/images/dashboard.png) | Vue complète : solde, pilotage, marchés analysés, laboratoire de stratégies, historique et réglages. |
 
-> Les captures sont dans `docs/images/`. Pour en ajouter ou les mettre à jour, voir la section
+> 💡 Les captures sont dans `docs/images/`. Pour en ajouter ou les mettre à jour, voir
 > [Contribuer → Ajouter des captures d'écran](#ajouter-des-captures-décran-de-linterface).
 
 ## Installation
@@ -93,7 +116,7 @@ il contient vos jetons privés).
 3. Toujours dans **Dashboard → API tokens**, créez un **jeton d'accès personnel (PAT)** avec le droit
    **trade**. Il commence par `pat_` — copiez-le immédiatement, il ne sera plus réaffiché.
 
-> Ne partagez jamais vos jetons API. Ils ne doivent rester que dans votre fichier `.env` local.
+> 🔒 Ne partagez jamais vos jetons API. Ils ne doivent rester que dans votre fichier `.env` local.
 
 ### 2. Remplir `.env`
 
@@ -110,14 +133,14 @@ commentées dans [`modele-config.txt`](modele-config.txt).
 
 ## Utilisation
 
-- **Démarrer / Arrêter** : lance ou stoppe les achats automatiques depuis le tableau de bord. Un
+- ▶️ **Démarrer / Arrêter** : lance ou stoppe les achats automatiques depuis le tableau de bord. Un
   contrat déjà acheté va jusqu'à son terme.
-- **Démo / Réel** : bascule de compte (le robot doit être arrêté pour changer).
-- **Positions ouvertes** : contrat en cours, prix d'entrée, prix actuel, résultat en direct.
-- **Historique des achats** : onglet *Robot* (achats du robot) et *Relevé Deriv* (relevé officiel du
-  compte). Export CSV disponible.
-- **Courbe des gains** : évolution cumulée des gains/pertes.
-- **Journal** : connexions, achats, résultats, arrêts, avec le temps d'exécution réel (ms).
+- 🔄 **Démo / Réel** : bascule de compte (le robot doit être arrêté pour changer).
+- 📍 **Positions ouvertes** : contrat en cours, prix d'entrée, prix actuel, résultat en direct.
+- 📜 **Historique des achats** : onglet *Robot* (achats du robot) et *Relevé Deriv* (relevé officiel
+  du compte). Export CSV disponible.
+- 📈 **Courbe des gains** : évolution cumulée des gains/pertes.
+- 🗒️ **Journal** : connexions, achats, résultats, arrêts, avec le temps d'exécution réel (ms).
 
 ### Passer en argent réel
 
@@ -137,26 +160,26 @@ modifiables dans **Réglages**) :
 
 | Réglage | Défaut | Rôle |
 |---|---|---|
-| Mise par achat | 0,35 $ | Mise fixe, minimum Deriv. Jamais augmentée après une perte (pas de martingale). |
-| Perte max du jour | 1,50 $ | Arrêt si la journée atteint −1,50 $. |
-| Objectif de gain du jour | 1,00 $ | Arrêt si la journée atteint +1,00 $ (0 = désactivé). |
-| Pertes d'affilée max | 3 | Arrêt après 3 pertes consécutives. |
-| Achats max par jour | 30 | Limite le nombre total d'achats. |
-| Solde plancher | 5,00 $ | Aucun achat si le solde passerait sous ce seuil. |
-| Pause entre achats | 10 s | Évite d'enchaîner les achats trop vite. |
+| 💵 Mise par achat | 0,35 $ | Mise fixe, minimum Deriv. Jamais augmentée après une perte (pas de martingale). |
+| 📉 Perte max du jour | 1,50 $ | Arrêt si la journée atteint −1,50 $. |
+| 📈 Objectif de gain du jour | 1,00 $ | Arrêt si la journée atteint +1,00 $ (0 = désactivé). |
+| 🔴 Pertes d'affilée max | 3 | Arrêt après 3 pertes consécutives. |
+| 🔢 Achats max par jour | 30 | Limite le nombre total d'achats. |
+| 🧱 Solde plancher | 5,00 $ | Aucun achat si le solde passerait sous ce seuil. |
+| ⏱️ Pause entre achats | 10 s | Évite d'enchaîner les achats trop vite. |
 
-La mise ne peut jamais dépasser 10 % du solde. Les compteurs du jour persistent dans `data/` : relancer
-le robot ne les réinitialise pas.
+La mise ne peut jamais dépasser 10 % du solde. Les compteurs du jour persistent dans `data/` :
+relancer le robot ne les réinitialise pas.
 
 ## Stratégies disponibles
 
-- **Tendance** : achète dans le sens d'un mouvement net récent.
-- **Contre-tendance** : l'inverse.
-- **RSI 14**, **Croisement de moyennes mobiles (EMA 5/20)**.
-- **Pile ou face** : achat au hasard — sert de **témoin** pour juger si une autre stratégie fait
+- 📈 **Tendance** : achète dans le sens d'un mouvement net récent.
+- 📉 **Contre-tendance** : l'inverse.
+- 🧮 **RSI 14**, **Croisement de moyennes mobiles (EMA 5/20)**.
+- 🎲 **Pile ou face** : achat au hasard — sert de **témoin** pour juger si une autre stratégie fait
   réellement mieux que le hasard.
-- **Auto** : choisit en continu le couple marché + stratégie ayant la meilleure avance simulée sur son
-  seuil de rentabilité, parmi tous les marchés ouverts.
+- 🤖 **Auto** : choisit en continu le couple marché + stratégie ayant la meilleure avance simulée sur
+  son seuil de rentabilité, parmi tous les marchés ouverts.
 
 Le laboratoire du tableau de bord permet de simuler ces stratégies en direct (sans rien acheter) ou de
 les backtester sur les derniers ticks, avec un intervalle de confiance à 95 % sur le taux de réussite.
@@ -191,20 +214,20 @@ les backtester sur les derniers ticks, avec un intervalle de confiance à 95 % s
 ## Contribuer
 
 Les contributions sont bienvenues : correction de bugs, nouvelles stratégies, amélioration du tableau
-de bord, traductions, documentation.
+de bord, traductions, documentation. 🙌
 
-1. **Forkez** le dépôt puis clonez votre fork :
+1. **Forkez** le dépôt (bouton **Fork** sur GitHub) puis clonez votre fork :
    ```bash
-   git clone https://github.com/<votre-compte>/RobotTracking.git
+   git clone https://github.com/daniel10027/RobotTracking.git
    cd RobotTracking
    ```
 2. Créez une branche dédiée à votre changement :
    ```bash
    git checkout -b ma-fonctionnalite
    ```
-3. Installez le projet (voir [Installation](#installation)) et testez votre changement en **mode démo
-   uniquement**. Ne commitez jamais de jeton API, de fichier `.env`, ni de données personnelles de
-   trading (dossier `data/`, `data_robot.log`) — ils sont déjà exclus par `.gitignore`.
+3. Installez le projet (voir [Installation](#installation)) et testez votre changement en **mode
+   démo uniquement**. Ne commitez jamais de jeton API, de fichier `.env`, ni de données personnelles
+   de trading (dossier `data/`, `data_robot.log`) — ils sont déjà exclus par `.gitignore`.
 4. Committez avec un message clair et descriptif :
    ```bash
    git commit -m "Ajoute la stratégie MACD"
@@ -221,7 +244,7 @@ de bord, traductions, documentation.
 - Gardez les stratégies dans `strategies.py`, indépendantes de la logique réseau de `bot.py`.
 - Toute nouvelle stratégie doit pouvoir être simulée dans le **laboratoire** (comparée au témoin
   « Pile ou face ») avant d'être utilisable en achat réel.
-- Pas de martingale ni de mécanisme augmentant la mise après une perte.
+- 🚫 Pas de martingale ni de mécanisme augmentant la mise après une perte.
 - Respectez le style existant : code commenté en français, interface en français.
 
 ### Ajouter des captures d'écran de l'interface
@@ -248,5 +271,13 @@ de `data_robot.log` si pertinent (en retirant tout jeton API s'il y en avait, ce
 
 ## Licence
 
-Projet publié sans garantie, à but éducatif. Utilisez-le à vos propres risques — voir
-l'[Avertissement](#️-avertissement) ci-dessus.
+Distribué sous licence **MIT** — voir [`LICENSE`](LICENSE). Projet fourni sans garantie, à but
+éducatif : utilisez-le à vos propres risques, voir l'[Avertissement](#avertissement) ci-dessus.
+
+<div align="center">
+
+---
+
+Fait avec 🤖 et ☕ · [daniel10027/RobotTracking](https://github.com/daniel10027/RobotTracking)
+
+</div>
